@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spriteshop</title>
+<meta name="claude:search" content="A small pixel art editor that turns an uploaded picture into a low-resolution sprite. It shrinks the image to a capped size, extracts a limited colour palette, and lets you paint, erase, fill and recolour pixels using only those colours. Bright blue workspace with a big zoomed pixel canvas, palette swatches and PNG export, like a tiny sprite editor or 16-bit palette tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#8ec5ff,#0f2350);--ink:light-dark(#1b1530,#fff5d6);--panel:light-dark(#fffaf0,#2a2245);--line:light-dark(#1b1530,#4b4170);--acc:light-dark(#e8265e,#ff5c86);--soft:light-dark(#5b5470,#b9b0d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;padding:20px max(4vw,16px) 8px}
+h1{font:700 clamp(32px,5vw,46px)/1.05 Silkscreen,monospace;margin:0}
+header p{margin:0;color:var(--soft);max-width:60ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;padding:12px max(4vw,16px) 32px;max-width:1240px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{background:var(--panel);border:3px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:360px;position:relative}
+#stage.over{outline:4px dashed var(--acc);outline-offset:-10px}
+canvas#cv{image-rendering:pixelated;touch-action:none;cursor:crosshair;max-width:100%;box-shadow:6px 6px 0 var(--line)}
+#info{font-size:14px;color:var(--soft);text-align:center}
+aside{display:flex;flex-direction:column;gap:14px}
+section{background:var(--panel);border:3px solid var(--line);border-radius:6px;padding:14px}
+h2{font:700 15px/1.2 Silkscreen,monospace;margin:0 0 10px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;margin-top:8px}
+select,input[type=number]{font:inherit;font-size:16px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:40px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{background:var(--panel)}
+button:focus-visible,.btn:focus-within,select:focus-visible,.sw:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;margin-bottom:10px}
+.sw{aspect-ratio:1;border:2px solid var(--line);border-radius:3px;cursor:pointer;padding:0;min-height:36px}
+.sw.on{outline:3px solid var(--acc);outline-offset:2px}
+.cur{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);margin-bottom:10px}
+.cur input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:4px;padding:0;background:none;cursor:pointer}
+#hex{font-weight:600;color:var(--ink)}
+#out{display:none;margin-top:10px;font-size:14px;color:var(--soft)}
+#out img{display:block;max-width:100%;image-rendering:pixelated;margin:6px 0;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px}
+.hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spriteshop</h1>
+  <p>Upload a picture, shrink it to a sprite, then paint with the colours it pulled out.</p>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="cv" aria-label="Sprite canvas"></canvas>
+    <div id="info">Sample sprite · drop an image here or use Upload</div>
+  </div>
+  <aside>
+    <section>
+      <h2>Image</h2>
+      <label class="btn" style="margin:0;justify-content:center">Upload image<input type="file" id="file" accept="image/*"></label>
+      <label for="cap">Max size (px)
+        <select id="cap"><option>16</option><option>24</option><option selected>32</option><option>48</option><option>64</option><option>96</option><option>128</option></select>
+      </label>
+      <label for="ncol">Colours
+        <select id="ncol"><option>4</option><option>8</option><option>12</option><option selected>16</option><option>24</option><option>32</option></select>
+      </label>
+      <label for="rs">Resample
+        <select id="rs"><option value="smooth">Smooth (photos)</option><option value="sharp">Sharp (pixel art)</option></select>
+      </label>
+      <p class="hint">Changing these re-converts the upload (undoable).</p>
+    </section>
+    <section>
+      <h2>Tools</h2>
+      <div class="tools" id="tools">
+        <button data-t="pen" aria-pressed="true" title="Pencil (B)">Pen</button>
+        <button data-t="erase" title="Eraser (E)">Erase</button>
+        <button data-t="fill" title="Fill (G)">Fill</button>
+        <button data-t="pick" title="Pick colour (I)">Pick</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="undo" title="Ctrl+Z">Undo</button>
+        <button id="redo" title="Ctrl+Shift+Z">Redo</button>
+        <button id="grid" aria-pressed="true">Grid</button>
+      </div>
+    </section>
+    <section>
+      <h2>Palette</h2>
+      <div id="pal"></div>
+      <div class="cur"><input type="color" id="edit" aria-label="Edit selected colour"><span>Selected <span id="hex"></span><br>tap the box to recolour it</span></div>
+      <div class="row">
+        <label class="btn" style="margin:0">Add colour<input type="color" id="add" value="#3fa7ff"></label>
+        <button id="del">Remove colour</button>
+      </div>
+      <p class="hint">Removing a colour moves its pixels to the closest remaining one.</p>
+    </section>
+    <section>
+      <h2>Export</h2>
+      <div class="row">
+        <label for="xs" style="margin:0">Scale
+          <select id="xs"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select>
+        </label>
+        <button id="save">Save PNG</button>
+      </div>
+      <div id="out">If the download didn't start, right-click or long-press to save:<img id="outimg" alt="Exported sprite"></div>
+    </section>
+  </aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0,pal=[],px=new Int16Array(0),cur=0,tool='pen',grid=true,cell=8,src=null,srcName='';
+let undoS=[],redoS=[],editing=false,drawing=false,last=null;
+
+const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+const unhex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const dist=(a,b)=>{const r=a[0]-b[0],g=a[1]-b[1],bl=a[2]-b[2];return 2*r*r+4*g*g+3*bl*bl};
+const nearest=(c,p)=>{let bi=0,bd=Infinity;p.forEach((q,i)=>{const d=dist(c,q);if(d<bd){bd=d;bi=i}});return bi};
+
+/* sample sprite */
+function sample(){
+  const map=["................",".....oooooo.....","...oorrrrwwoo...","..orrwwrrwwwrro.",".orrwwwwrrwrrro.",".orrwwwwrrrrrdo.","orrrrwwrrrwwrddo","orwwrrrrrwwwwrdo","orwwwrrrrrwwrddo",".oddrrrrrrrrddo.","..oooooooooooo..","....osssssho....","....osossoho....","....osssssho....","....ohhhhhho....",".....oooooo....."];
+  const keys='orwdsh',cols=['#2b1b2e','#e8394d','#fff4e0','#a3203a','#f6d7b0','#d9a878'];
+  W=16;H=16;pal=cols.map(unhex);px=new Int16Array(W*H);
+  map.forEach((r,y)=>[...r].forEach((ch,x)=>px[y*W+x]=keys.indexOf(ch)));
+  cur=1;
+}
+
+/* conversion */
+function medianCut(cols,n){
+  let boxes=[cols];
+  while(boxes.length<n){
+    let bi=-1,br=0,ch=0;
+    boxes.forEach((b,i)=>{if(b.length<2)return;for(let c=0;c<3;c++){let mn=255,mx=0;for(const p of b){if(p[c]<mn)mn=p[c];if(p[c]>mx)mx=p[c]}if(mx-mn>br){br=mx-mn;bi=i;ch=c}}});
+    if(bi<0)break;
+    const b=boxes[bi].sort((p,q)=>p[ch]-q[ch]),m=b.length>>1;
+    boxes.splice(bi,1,b.slice(0,m),b.slice(m));
+  }
+  return boxes.map(b=>{const s=[0,0,0];for(const p of b)for(let c=0;c<3;c++)s[c]+=p[c];return s.map(v=>Math.round(v/b.length))});
+}
+function convert(){
+  if(!src)return;
+  const cap=+$('cap').value,n=+$('ncol').value;
+  const sc=Math.min(1,cap/Math.max(src.width,src.height));
+  const w=Math.max(1,Math.round(src.width*sc)),h=Math.max(1,Math.round(src.height*sc));
+  const t=document.createElement('canvas');t.width=w;t.height=h;
+  const g=t.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingEnabled=$('rs').value==='smooth';g.imageSmoothingQuality='high';
+  g.drawImage(src,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,cols=[];
+  for(let i=0;i<w*h;i++)if(d[i*4+3]>=128)cols.push([d[i*4],d[i*4+1],d[i*4+2]]);
+  let p=cols.length?medianCut(cols.slice(),n):[[0,0,0]];
+  const seen=new Set();p=p.filter(c=>{const k=hex(c);if(seen.has(k))return false;seen.add(k);return true});
+  p.sort((a,b)=>(a[0]*.3+a[1]*.59+a[2]*.11)-(b[0]*.3+b[1]*.59+b[2]*.11));
+  pushUndo();
+  W=w;H=h;pal=p;px=new Int16Array(w*h);
+  for(let i=0;i<w*h;i++)px[i]=d[i*4+3]<128?-1:nearest([d[i*4],d[i*4+1],d[i*4+2]],p);
+  cur=Math.min(cur,pal.length-1);
+  renderAll();
+}
+function load(file){
+  if(!file||!file.type.startsWith('image/'))return;
+  const img=new Image();
+  img.onload=()=>{src=img;srcName=file.name;convert()};
+  img.src=URL.createObjectURL(file);
+}
+
+/* drawing */
+function drawCell(i){
+  const x=i%W,y=(i/W)|0,c=cell,X=x*c,Y=y*c,v=px[i];
+  if(v<0){cx.fillStyle='#e9e6f0';cx.fillRect(X,Y,c,c);cx.fillStyle='#c9c4d6';const h=c/2;cx.fillRect(X,Y,h,h);cx.fillRect(X+h,Y+h,c-h,c-h)}
+  else{cx.fillStyle=hex(pal[v]);cx.fillRect(X,Y,c,c)}
+  if(grid&&c>=6){cx.fillStyle='rgba(27,21,48,.18)';cx.fillRect(X+c-1,Y,1,c);cx.fillRect(X,Y+c-1,c,1)}
+}
+function draw(){
+  if(!W)return;
+  const st=$('stage'),avail=Math.min(st.clientWidth-40,Math.max(260,innerHeight-160),720);
+  cell=Math.max(2,Math.floor(avail/Math.max(W,H)));
+  cv.width=W*cell;cv.height=H*cell;
+  for(let i=0;i<W*H;i++)drawCell(i);
+}
+function renderPal(){
+  const counts=new Array(pal.length).fill(0);for(const v of px)if(v>=0)counts[v]++;
+  $('pal').innerHTML=pal.map((c,i)=>`<button class="sw${i===cur?' on':''}" data-i="${i}" style="background:${hex(c)}" title="${hex(c)} · ${counts[i]} px" aria-label="Colour ${hex(c)}"></button>`).join('');
+  if(pal[cur]){$('edit').value=hex(pal[cur]);$('hex').textContent=hex(pal[cur])}
+  $('del').disabled=pal.length<2;
+}
+function renderInfo(){
+  $('info').textContent=`${src?srcName:'Sample sprite'} · ${W} × ${H} px · ${pal.length} colours`+(src?'':' · drop an image here or use Upload');
+  $('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;
+}
+function renderAll(){draw();renderPal();renderInfo();save()}
+
+/* history */
+const snap=()=>({W,H,pal:pal.map(c=>c.slice()),px:px.slice(),cur});
+function restore(s){({W,H,cur}=s);pal=s.pal.map(c=>c.slice());px=s.px.slice();renderAll()}
+function pushUndo(){if(W){undoS.push(snap());if(undoS.length>60)undoS.shift();redoS=[]}}
+function undo(){if(undoS.length){redoS.push(snap());restore(undoS.pop())}}
+function redo(){if(redoS.length){undoS.push(snap());restore(redoS.pop())}}
+
+/* tools */
+function at(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);return x>=0&&y>=0&&x<W&&y<H?[x,y]:null}
+function plot(x,y){const i=y*W+x,v=tool==='erase'?-1:cur;if(px[i]!==v){px[i]=v;drawCell(i)}}
+function line(a,b){let[x0,y0]=a;const[x1,y1]=b,dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(;;){plot(x0,y0);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function fill(x,y){
+  const t=px[y*W+x];if(t===cur)return;
+  const st=[[x,y]];
+  while(st.length){const[a,b]=st.pop();if(a<0||b<0||a>=W||b>=H||px[b*W+a]!==t)continue;px[b*W+a]=cur;st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}
+  draw();
+}
+function setTool(t){tool=t;document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+
+cv.addEventListener('pointerdown',e=>{
+  const p=at(e);if(!p)return;
+  if(tool==='pick'){const v=px[p[1]*W+p[0]];if(v>=0){cur=v;renderPal()}setTool('pen');return}
+  pushUndo();
+  if(tool==='fill'){fill(...p);renderAll();return}
+  drawing=true;last=p;cv.setPointerCapture(e.pointerId);plot(...p);
+});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=at(e);if(p){line(last,p);last=p}});
+const end=()=>{if(drawing){drawing=false;renderPal();renderInfo();save()}};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+$('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('grid').onclick=()=>{grid=!grid;$('grid').setAttribute('aria-pressed',grid);draw()};
+$('pal').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;cur=+b.dataset.i;if(tool==='erase'||tool==='pick')setTool('pen');renderPal()});
+$('edit').addEventListener('input',e=>{if(!pal[cur])return;if(!editing){pushUndo();editing=true}pal[cur]=unhex(e.target.value);$('hex').textContent=e.target.value;draw();renderPal()});
+$('edit').addEventListener('change',()=>{editing=false;renderInfo();save()});
+$('add').addEventListener('change',e=>{pushUndo();pal.push(unhex(e.target.value));cur=pal.length-1;setTool('pen');renderAll()});
+$('del').onclick=()=>{
+  if(pal.length<2)return;pushUndo();
+  const gone=cur,rest=pal.filter((_,i)=>i!==gone),to=nearest(pal[gone],rest);
+  for(let i=0;i<px.length;i++){const v=px[i];if(v===gone)px[i]=to;else if(v>gone)px[i]=v-1}
+  pal=rest;cur=Math.min(gone,pal.length-1);renderAll();
+};
+['cap','ncol','rs'].forEach(id=>$(id).addEventListener('change',convert));
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+const stg=$('stage');
+stg.addEventListener('dragover',e=>{e.preventDefault();stg.classList.add('over')});
+stg.addEventListener('dragleave',()=>stg.classList.remove('over'));
+stg.addEventListener('drop',e=>{e.preventDefault();stg.classList.remove('over');load(e.dataTransfer.files[0])});
+
+$('save').onclick=()=>{
+  const s=+$('xs').value,c=document.createElement('canvas');c.width=W*s;c.height=H*s;const g=c.getContext('2d');
+  for(let i=0;i<W*H;i++)if(px[i]>=0){g.fillStyle=hex(pal[px[i]]);g.fillRect((i%W)*s,((i/W)|0)*s,s,s)}
+  const url=c.toDataURL('image/png'),name=(srcName.replace(/\.[^.]+$/,'')||'sprite')+'.png';
+  const show=()=>{$('outimg').src=url;$('out').style.display='block'};
+  if(dl){
+    c.toBlob(b=>dl.save({filename:name,data:b}).then(()=>{$('out').style.display='none'},err=>{if(err?.code!=='declined')show()}),'image/png');
+  }else if(!window.claude?.use){
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  }else show();
+};
+let dl=null;
+window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,select'))return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
+  const m={b:'pen',p:'pen',e:'erase',g:'fill',i:'pick'};if(m[k]&&!e.ctrlKey&&!e.metaKey)setTool(m[k]);
+});
+const ro=new ResizeObserver(()=>draw());ro.observe(stg);
+
+/* keep work across reloads */
+const hot=window.claude?.hot;
+function save(){}
+hot?.snapshot?.(()=>({W,H,cur,pal,px:Array.from(px),srcName}));
+function start(d){
+  if(d&&d.W&&d.px){W=d.W;H=d.H;pal=d.pal;px=Int16Array.from(d.px);cur=d.cur||0;srcName=d.srcName||''}
+  else sample();
+  renderAll();
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
