@@ -124,9 +124,9 @@ const nearest=(c,p)=>{let bi=0,bd=Infinity;p.forEach((q,i)=>{const d=dist(c,q);i
 
 /* sample sprite */
 function sample(){
-  const map=["................",".....oooooo.....","...oorrrrwwoo...","..orrwwrrwwwrro.",".orrwwwwrrwrrro.",".orrwwwwrrrrrdo.","orrrrwwrrrwwrddo","orwwrrrrrwwwwrdo","orwwwrrrrrwwrddo",".oddrrrrrrrrddo.","..oooooooooooo..","....osssssho....","....osossoho....","....osssssho....","....ohhhhhho....",".....oooooo....."];
-  const keys='orwdsh',cols=['#2b1b2e','#e8394d','#fff4e0','#a3203a','#f6d7b0','#d9a878'];
-  W=16;H=16;pal=cols.map(unhex);px=new Int16Array(W*H);
+  const map=[".........oooo.........", "........olllpo........", ".......olllppdo.......", ".....ooollpppdooo.....", "....ollddppppddllo....", "...olllpddppddllpdo...", "...ollpppwwyyllpppo...", "...olppppwyyylppppo...", "...oppppwyyyccpppdo...", "....oddddyyccddddo....", ".....odllyccclpdo.....", "....olllppddlpppdo....", "....ollpppddppppdo....", "....olppppddppppdo....", ".....oddpdosdpddoo....", "......ooooosSgggggo...", "....ooGGo.osSgggGGo...", "...oGGGGGoosgGGGGGo...", "....oggGGGosSGGGGo....", "....oggggGosSoooo.....", ".....ogggoosSo........", "......ooo.osSo........", "..........osSo........", ".........osSo........."];
+  const keys='opldywcgGsS',cols=['#2b1b2e','#ff5fa2','#ffb3d1','#c2307a','#ffd23f','#fff3b0','#e0901a','#5cc25a','#2f8f45','#3fa34a','#276b33'];
+  H=map.length;W=map[0].length;pal=cols.map(unhex);px=new Int16Array(W*H);
   map.forEach((r,y)=>[...r].forEach((ch,x)=>px[y*W+x]=keys.indexOf(ch)));
   cur=1;
 }

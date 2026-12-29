@@ -1,6 +1,6 @@
 # Spriteshop
 
-![Spriteshop editing a mushroom sprite](screenshot.png)
+![Spriteshop editing a flower sprite](screenshot.png)
 
 **Live demo: [https://semajyllek.github.io/spriteshop](https://semajyllek.github.io/spriteshop/)**
 
