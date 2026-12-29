@@ -1,6 +1,6 @@
 # spriteshop
 
-![spriteshop editing a flower sprite](screenshot.png)
+![spriteshop pixelating a sunflower photo](screenshot.png)
 
 **Live demo: [https://semajyllek.github.io/spriteshop](https://semajyllek.github.io/spriteshop/)**
 
@@ -21,3 +21,7 @@ Shortcuts: `B` pen, `E` erase, `G` fill, `I` pick, Ctrl/⌘+Z undo, Ctrl/⌘+Shi
 ## Run locally
 
 It's a single `index.html` with no build step. Open it in a browser.
+
+## Credits
+
+Sample photo: [Sunflower close-up](https://commons.wikimedia.org/wiki/File:Sunflower_close-up15.jpg) by Alan Levine, CC0 (public domain), via Wikimedia Commons.
