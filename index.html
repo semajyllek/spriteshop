@@ -16,11 +16,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;padding:20px max(4vw,16px) 8px}
 h1{font:700 clamp(32px,5vw,46px)/1.05 Silkscreen,monospace;margin:0}
 header p{margin:0;color:var(--soft);max-width:60ch}
-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;padding:12px max(4vw,16px) 32px;max-width:1240px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:12px max(3vw,16px) 32px;max-width:1800px}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
 #stage{background:var(--panel);border:3px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:360px;position:relative}
 #stage.over{outline:4px dashed var(--acc);outline-offset:-10px}
-#wrap{position:relative;max-width:100%;max-height:75vh;overflow:auto;box-shadow:6px 6px 0 var(--line)}
+#wrap{position:relative;max-width:100%;max-height:calc(100vh - 110px);overflow:auto;box-shadow:6px 6px 0 var(--line)}
 canvas#cv{display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair}
 #hov{position:absolute;left:0;top:0;pointer-events:none;border:2px solid var(--acc);box-shadow:0 0 0 1px #fff;display:none}
 .zoom{display:flex;gap:6px;align-items:center}.zoom button{min-width:44px}
@@ -180,7 +180,7 @@ function drawCell(i){
 }
 function draw(){
   if(!W)return;
-  const st=$('stage'),avail=Math.min(st.clientWidth-40,Math.max(260,innerHeight-160),720);
+  const st=$('stage'),avail=Math.min(st.clientWidth-40,Math.max(320,innerHeight-110));
   cell=zoom||Math.max(2,Math.floor(avail/Math.max(W,H)));
   cv.width=W*cell;cv.height=H*cell;
   for(let i=0;i<W*H;i++)drawCell(i);
