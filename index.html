@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spriteshop</title>
-<meta name="claude:search" content="A small pixel art editor that turns an uploaded picture into a low-resolution sprite. It shrinks the image to a capped size, extracts a limited colour palette, and lets you paint, erase, fill and recolour pixels using only those colours. Bright blue workspace with a big zoomed pixel canvas, palette swatches and PNG export, like a tiny sprite editor or 16-bit palette tool.">
+<meta name="claude:search" content="A small pixel art editor that turns an uploaded picture into a low-resolution sprite. It shrinks the image to a capped size, extracts a limited colour palette, and lets you paint, erase and fill pixels using only those colours. Bright blue workspace with a big zoomed pixel canvas, palette swatches and PNG export, like a tiny sprite editor or 16-bit palette tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#8ec5ff,#0f2350);--ink:light-dark(#1b1530,#fff5d6);--panel:light-dark(#fffaf0,#2a2245);--line:light-dark(#1b1530,#4b4170);--acc:#ff00e6;--ring:0 0 0 3px #000,0 0 0 7px #ff00e6,0 0 0 10px #000;--soft:light-dark(#5b5470,#b9b0d6)}
+:root{color-scheme:light dark;--bg:light-dark(#8ec5ff,#0f2350);--ink:light-dark(#1b1530,#fff5d6);--panel:light-dark(#fffaf0,#2a2245);--line:light-dark(#1b1530,#4b4170);--acc:#ff00e6;--soft:light-dark(#5b5470,#b9b0d6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -35,17 +35,15 @@ button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 12px;border
 button:hover,.btn:hover{background:var(--panel)}
 button:focus-visible,.btn:focus-within,select:focus-visible,.sw:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
 button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-#tools button[aria-pressed=true]{box-shadow:var(--ring);position:relative;z-index:1}
 button:disabled{opacity:.4;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:4px}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
 #pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:14px;padding:10px;margin-bottom:10px}
 .sw{aspect-ratio:1;border:2px solid var(--line);border-radius:3px;cursor:pointer;padding:0;min-height:36px}
-.sw.on{outline:none;box-shadow:var(--ring);position:relative;z-index:1}
-.cur{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);margin-bottom:10px}
-.cur input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:4px;padding:0;background:none;cursor:pointer}
-#hex{font-weight:600;color:var(--ink)}
+#palsec{background:#16121f;color:#fff;border-color:#16121f}#palsec .hint{color:#c9c3dc}
+#palsec .sw{border-color:rgba(255,255,255,.3)}
+.sw.on{outline:none;box-shadow:0 0 0 3px #16121f,0 0 0 7px #fff;position:relative;z-index:1}
 #out{display:none;margin-top:10px;font-size:14px;color:var(--soft)}
 #out img{display:block;max-width:100%;image-rendering:pixelated;margin:6px 0;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px}
 .hint{font-size:13px;color:var(--soft);margin:8px 0 0}
@@ -90,10 +88,9 @@ button:disabled{opacity:.4;cursor:default}
         <button id="grid" aria-pressed="true">Grid</button>
       </div>
     </section>
-    <section>
+    <section id="palsec">
       <h2>Palette</h2>
       <div id="pal"></div>
-      <div class="cur"><input type="color" id="edit" aria-label="Edit selected colour"><span>Selected <span id="hex"></span><br>tap the box to recolour it</span></div>
       <div class="row">
         <label class="btn" style="margin:0">Add colour<input type="color" id="add" value="#3fa7ff"></label>
         <button id="del">Remove colour</button>
@@ -190,7 +187,6 @@ function draw(){
 function renderPal(){
   const counts=new Array(pal.length).fill(0);for(const v of px)if(v>=0)counts[v]++;
   $('pal').innerHTML=pal.map((c,i)=>`<button class="sw${i===cur?' on':''}" data-i="${i}" style="background:${hex(c)}" title="${hex(c)} · ${counts[i]} px" aria-label="Colour ${hex(c)}"></button>`).join('');
-  if(pal[cur]){$('edit').value=hex(pal[cur]);$('hex').textContent=hex(pal[cur])}
   $('del').disabled=pal.length<2;
 }
 function renderInfo(){
@@ -247,8 +243,6 @@ $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('grid').onclick=()=>{grid=!grid;$('grid').setAttribute('aria-pressed',grid);draw()};
 $('pal').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;cur=+b.dataset.i;if(tool==='erase'||tool==='pick')setTool('pen');renderPal()});
-$('edit').addEventListener('input',e=>{if(!pal[cur])return;if(!editing){pushUndo();editing=true}pal[cur]=unhex(e.target.value);$('hex').textContent=e.target.value;draw();renderPal()});
-$('edit').addEventListener('change',()=>{editing=false;renderInfo();save()});
 $('add').addEventListener('change',e=>{pushUndo();pal.push(unhex(e.target.value));cur=pal.length-1;setTool('pen');renderAll()});
 $('del').onclick=()=>{
   if(pal.length<2)return;pushUndo();
