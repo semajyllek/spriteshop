@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#8ec5ff,#0f2350);--ink:light-dark(#1b1530,#fff5d6);--panel:light-dark(#fffaf0,#2a2245);--line:light-dark(#1b1530,#4b4170);--acc:light-dark(#14a44d,#4cd97b);--soft:light-dark(#5b5470,#b9b0d6)}
+:root{color-scheme:light dark;--bg:light-dark(#8ec5ff,#0f2350);--ink:light-dark(#1b1530,#fff5d6);--panel:light-dark(#fffaf0,#2a2245);--line:light-dark(#1b1530,#4b4170);--acc:#ff00e6;--ring:0 0 0 3px #000,0 0 0 7px #ff00e6,0 0 0 10px #000;--soft:light-dark(#5b5470,#b9b0d6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -22,7 +22,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:12p
 #stage.over{outline:4px dashed var(--acc);outline-offset:-10px}
 #wrap{position:relative;max-width:100%;max-height:calc(100vh - 110px);overflow:auto;box-shadow:6px 6px 0 var(--line)}
 canvas#cv{display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair}
-#hov{position:absolute;left:0;top:0;pointer-events:none;border:2px solid var(--acc);box-shadow:0 0 0 1px #fff;display:none}
+#hov{position:absolute;left:0;top:0;pointer-events:none;border:3px solid #ff00e6;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #000;display:none;z-index:2}
 .zoom{display:flex;gap:6px;align-items:center}.zoom button{min-width:44px}
 #info{font-size:14px;color:var(--soft);text-align:center}
 aside{display:flex;flex-direction:column;gap:14px}
@@ -32,15 +32,16 @@ label{display:flex;justify-content:space-between;align-items:center;gap:10px;fon
 select,input[type=number]{font:inherit;font-size:16px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:40px}
 button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button:hover,.btn:hover{background:var(--panel)}
-button:focus-visible,.btn:focus-within,select:focus-visible,.sw:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,.btn:focus-within,select:focus-visible,.sw:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
 button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#tools button[aria-pressed=true]{box-shadow:var(--ring);position:relative;z-index:1}
 button:disabled{opacity:.4;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:4px}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
-#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px;margin-bottom:10px}
+#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:14px;padding:10px;margin-bottom:10px}
 .sw{aspect-ratio:1;border:2px solid var(--line);border-radius:3px;cursor:pointer;padding:0;min-height:36px}
-.sw.on{outline:3px solid var(--acc);outline-offset:2px}
+.sw.on{outline:none;box-shadow:var(--ring);position:relative;z-index:1}
 .cur{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);margin-bottom:10px}
 .cur input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:4px;padding:0;background:none;cursor:pointer}
 #hex{font-weight:600;color:var(--ink)}
@@ -226,7 +227,7 @@ cv.addEventListener('pointerdown',e=>{
 const hov=$('hov');
 cv.addEventListener('pointermove',e=>{
   const p=at(e);
-  if(p&&e.pointerType!=='touch'){hov.style.display='block';hov.style.width=hov.style.height=cell+'px';hov.style.transform=`translate(${p[0]*cell}px,${p[1]*cell}px)`}else hov.style.display='none';
+  if(p&&e.pointerType!=='touch'){hov.style.display='block';hov.style.width=hov.style.height=(cell+6)+'px';hov.style.transform=`translate(${p[0]*cell-3}px,${p[1]*cell-3}px)`}else hov.style.display='none';
   if(drawing&&p){line(last,p);last=p}
 });
 cv.addEventListener('pointerleave',()=>hov.style.display='none');
